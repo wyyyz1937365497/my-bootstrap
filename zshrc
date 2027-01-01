@@ -116,6 +116,18 @@ if (( $+commands[zoxide] )); then
     eval "$(zoxide init zsh --cmd z)"
 fi
 
+# ---- fzf key bindings (Ctrl+T files, Alt+C cd) ----
+if (( $+commands[fzf] )); then
+    _source_first \
+        /usr/share/fzf/key-bindings.zsh \
+        /usr/share/doc/fzf/examples/key-bindings.zsh
+fi
+
+# ---- direnv (per-directory .envrc auto-activation) ----
+if (( $+commands[direnv] )); then
+    eval "$(direnv hook zsh)"
+fi
+
 # ---- Colored man pages ----
 export LESS_TERMCAP_mb=$'\e[1;32m'
 export LESS_TERMCAP_md=$'\e[1;36m'
@@ -222,7 +234,11 @@ zsh-update-plugins() {
     done
 }
 
-# ---- Autosuggestions & Fast Syntax Highlighting (must be near the end) ----
+# ---- Autopair, Autosuggestions, Fast Syntax Highlighting & Substring Search ----
+_source_first \
+    /usr/share/zsh/plugins/zsh-autopair/autopair.zsh \
+    "$XDG_DATA_HOME/zsh/plugins/zsh-autopair/autopair.zsh"
+
 _source_first \
     /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh \
     /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
@@ -232,6 +248,21 @@ _source_first \
     /usr/share/zsh/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh \
     /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
     "$XDG_DATA_HOME/zsh/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh"
+
+# Must load AFTER fast-syntax-highlighting
+if _source_first \
+    /usr/share/zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh \
+    "$XDG_DATA_HOME/zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh"; then
+    bindkey '^[[A' history-substring-search-up
+    bindkey '^[OA' history-substring-search-up
+    bindkey '^[[B' history-substring-search-down
+    bindkey '^[OB' history-substring-search-down
+fi
+
+# ---- Atuin (Ctrl+R SQLite fuzzy history; keep Up/Down for substring search) ----
+if (( $+commands[atuin] )); then
+    eval "$(atuin init zsh --disable-up-arrow)"
+fi
 
 # ---- Machine-specific overrides (never overwritten by bootstrap updates) ----
 if [[ -r ~/.zshrc.local ]]; then

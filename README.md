@@ -5,8 +5,8 @@
 1. **一键切换国内镜像源**（中科大 USTC / 清华 TUNA，自动带时间戳备份原配置）
 2. **一键部署现代 Zsh 环境**：
    * 主题：`Powerlevel10k`（内置 `p10k.zsh` 模板 + Instant Prompt）
-   * 插件：`fzf-tab`（新版 `fzf-preview`：`eza`/`exa` 目录预览 + `bat` 文件预览）、`zsh-autosuggestions`、`fast-syntax-highlighting`
-   * 工具：`zoxide`（替代 `z`，支持 `zi` 交互跳转）、`eza`、`bat`、`fzf`、`fd`
+   * 插件：`fzf-tab`（新版 `fzf-preview`：`eza`/`exa` 目录预览 + `bat` 文件预览）、`zsh-autosuggestions`、`fast-syntax-highlighting`、`zsh-history-substring-search`（上下键任意子串搜历史）、`zsh-autopair`（引号括号自动配对）
+   * 工具：`atuin`（`Ctrl+R` SQLite 历史命令库，支持跨机加密同步）、`direnv`（目录 `.envrc` 自动环境切换）、`zoxide`（替代 `z`，支持 `zi` 交互跳转）、`eza`、`bat`、`fzf`（含 `Ctrl+T` / `Alt+C` 键位）、`fd`
    * **Arch Linux 优先全走 `pacman` + `yay`（AUR）托管**，后续 `yay -Syu` 自动更新所有插件；Ubuntu/Debian 下拉取官方上游仓库并内置 `zsh-update-plugins` 命令一键更新。
    * **本机私有配置隔离**：自动加载 `~/.zshrc.local`（各机器专属的 `conda` / `CUDA` / `ROS` / 代理等放这里，升级 `zshrc` 永不覆盖）。
 

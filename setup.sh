@@ -94,23 +94,41 @@ install_zsh_env() {
     case "$distro" in
         arch)
             sudo pacman -S --noconfirm --needed \
-                zsh git curl fzf eza bat fd zoxide zsh-autosuggestions zsh-completions
+                zsh git curl fzf eza bat fd zoxide atuin direnv \
+                zsh-autosuggestions zsh-completions zsh-history-substring-search
             if command -v yay >/dev/null 2>&1; then
                 yay -S --noconfirm --needed --answerclean None --answerdiff None \
-                    zsh-theme-powerlevel10k-git fzf-tab-git zsh-fast-syntax-highlighting
+                    zsh-theme-powerlevel10k-git fzf-tab-git zsh-fast-syntax-highlighting zsh-autopair-git
             else
-                warn "yay not found; install yay first to manage p10k/fzf-tab/fast-syntax-highlighting via AUR, or falling back to ~/.local/share/zsh/plugins"
+                warn "yay not found; falling back to ~/.local/share/zsh/plugins for AUR plugins"
                 mkdir -p "$HOME/.local/share/zsh/plugins"
                 clone_or_pull https://github.com/romkatv/powerlevel10k.git "$HOME/.local/share/zsh/plugins/powerlevel10k"
                 clone_or_pull https://github.com/Aloxaf/fzf-tab.git "$HOME/.local/share/zsh/plugins/fzf-tab"
                 clone_or_pull https://github.com/zdharma-continuum/fast-syntax-highlighting.git "$HOME/.local/share/zsh/plugins/fast-syntax-highlighting"
+                clone_or_pull https://github.com/hlissner/zsh-autopair.git "$HOME/.local/share/zsh/plugins/zsh-autopair"
             fi
             ;;
         ubuntu|debian)
             sudo apt-get update
-            sudo apt-get install -y zsh git curl fzf bat zoxide fd-find || \
+            sudo apt-get install -y zsh git curl fzf bat zoxide fd-find direnv || \
                 sudo apt-get install -y zsh git curl fzf bat
-            sudo apt-get install -y eza 2>/dev/null || warn "eza not in this apt repo; ls will gracefully fall back to colorized ls"
+            sudo apt-get install -y eza 2>/dev/null || warn "eza not in this apt repo; ls will gracefully fall back"
+
+            mkdir -p "$HOME/.local/bin"
+            if ! command -v direnv >/dev/null 2>&1; then
+                local dtag
+                dtag=$(curl -fsSL https://api.github.com/repos/direnv/direnv/releases/latest | grep -m1 '"tag_name"' | cut -d'"' -f4)
+                curl -fsSL "https://github.com/direnv/direnv/releases/download/${dtag}/direnv.linux-amd64" -o "$HOME/.local/bin/direnv"
+                chmod +x "$HOME/.local/bin/direnv"
+            fi
+            if ! command -v atuin >/dev/null 2>&1; then
+                local atag tmpd
+                atag=$(curl -fsSL https://api.github.com/repos/atuinsh/atuin/releases/latest | grep -m1 '"tag_name"' | cut -d'"' -f4)
+                tmpd=$(mktemp -d)
+                curl -fsSL "https://github.com/atuinsh/atuin/releases/download/${atag}/atuin-x86_64-unknown-linux-musl.tar.gz" | tar -xz -C "$tmpd"
+                install -m 755 "$tmpd"/atuin-*/atuin "$HOME/.local/bin/atuin"
+                rm -rf "$tmpd"
+            fi
 
             local pdir="$HOME/.local/share/zsh/plugins"
             mkdir -p "$pdir"
@@ -118,6 +136,8 @@ install_zsh_env() {
             clone_or_pull https://github.com/Aloxaf/fzf-tab.git "$pdir/fzf-tab"
             clone_or_pull https://github.com/zsh-users/zsh-autosuggestions.git "$pdir/zsh-autosuggestions"
             clone_or_pull https://github.com/zdharma-continuum/fast-syntax-highlighting.git "$pdir/fast-syntax-highlighting"
+            clone_or_pull https://github.com/zsh-users/zsh-history-substring-search.git "$pdir/zsh-history-substring-search"
+            clone_or_pull https://github.com/hlissner/zsh-autopair.git "$pdir/zsh-autopair"
             ;;
     esac
 
