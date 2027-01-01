@@ -98,7 +98,7 @@ install_zsh_env() {
                 zsh-autosuggestions zsh-completions zsh-history-substring-search
             if command -v yay >/dev/null 2>&1; then
                 yay -S --noconfirm --needed --answerclean None --answerdiff None \
-                    zsh-theme-powerlevel10k-git fzf-tab-git zsh-fast-syntax-highlighting zsh-autopair-git
+                    zsh-theme-powerlevel10k-git fzf-tab-git zsh-fast-syntax-highlighting zsh-autopair-git carapace-bin
             else
                 warn "yay not found; falling back to ~/.local/share/zsh/plugins for AUR plugins"
                 mkdir -p "$HOME/.local/share/zsh/plugins"
@@ -129,12 +129,22 @@ install_zsh_env() {
                 install -m 755 "$tmpd"/atuin-*/atuin "$HOME/.local/bin/atuin"
                 rm -rf "$tmpd"
             fi
+            if ! command -v carapace >/dev/null 2>&1; then
+                local ctag cver tmpd
+                ctag=$(curl -fsSL https://api.github.com/repos/carapace-sh/carapace-bin/releases/latest | grep -m1 '"tag_name"' | cut -d'"' -f4)
+                cver="${ctag#v}"
+                tmpd=$(mktemp -d)
+                curl -fsSL "https://github.com/carapace-sh/carapace-bin/releases/download/${ctag}/carapace-bin_${cver}_linux_amd64.tar.gz" | tar -xz -C "$tmpd"
+                install -m 755 "$tmpd/carapace" "$HOME/.local/bin/carapace"
+                rm -rf "$tmpd"
+            fi
 
             local pdir="$HOME/.local/share/zsh/plugins"
             mkdir -p "$pdir"
             clone_or_pull https://github.com/romkatv/powerlevel10k.git "$pdir/powerlevel10k"
             clone_or_pull https://github.com/Aloxaf/fzf-tab.git "$pdir/fzf-tab"
             clone_or_pull https://github.com/zsh-users/zsh-autosuggestions.git "$pdir/zsh-autosuggestions"
+            clone_or_pull https://github.com/zsh-users/zsh-completions.git "$pdir/zsh-completions"
             clone_or_pull https://github.com/zdharma-continuum/fast-syntax-highlighting.git "$pdir/fast-syntax-highlighting"
             clone_or_pull https://github.com/zsh-users/zsh-history-substring-search.git "$pdir/zsh-history-substring-search"
             clone_or_pull https://github.com/hlissner/zsh-autopair.git "$pdir/zsh-autopair"
@@ -152,9 +162,7 @@ install_zsh_env() {
     fi
 
     mkdir -p "$HOME/.local/share/zsh/completions"
-    if command -v uv >/dev/null 2>&1; then
-        uv generate-shell-completion zsh > "$HOME/.local/share/zsh/completions/_uv"
-    fi
+    zsh -ic 'refresh-completions' >/dev/null 2>&1 || true
 
     # Set zsh as default shell if not already
     local zsh_bin

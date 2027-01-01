@@ -14,6 +14,7 @@ export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 typeset -U path fpath
 path=("$HOME/.local/bin" $path)
+[[ -d "$XDG_DATA_HOME/zsh/plugins/zsh-completions/src" ]] && fpath=("$XDG_DATA_HOME/zsh/plugins/zsh-completions/src" $fpath)
 fpath=("$XDG_DATA_HOME/zsh/completions" /usr/share/zsh/site-functions $fpath)
 
 # ---- Shell options & History ----
@@ -68,6 +69,17 @@ zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|=*' 'l:|=* r:|=*'
 zstyle ':completion:*:descriptions' format '[%d]'
 (( $+commands[dircolors] )) && eval "$(dircolors -b)"
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+
+# ---- Carapace universal multi-shell completion (1000+ CLIs + bash/fish/zsh/inshellisense bridges) ----
+if (( $+commands[carapace] )); then
+    export CARAPACE_BRIDGES='zsh,fish,bash,inshellisense'
+    _carapace_cache="${XDG_CACHE_HOME}/carapace-init.zsh"
+    if [[ ! -s "$_carapace_cache" || "${commands[carapace]}" -nt "$_carapace_cache" ]]; then
+        carapace _carapace zsh > "$_carapace_cache" 2>/dev/null
+    fi
+    [[ -r "$_carapace_cache" ]] && source "$_carapace_cache"
+    unset _carapace_cache
+fi
 
 # ---- Helper to source plugin from Arch system paths first, then local fallback ----
 _source_first() {
@@ -233,6 +245,51 @@ zsh-update-plugins() {
         [[ -d "$d/.git" ]] && echo "==> Updating ${d:t}" && git -C "$d" pull --ff-only
     done
 }
+
+# Auto-collect static zsh completions from installed CLIs + refresh carapace & compdump
+refresh-completions() {
+    local cdir="${XDG_DATA_HOME}/zsh/completions"
+    mkdir -p "$cdir"
+
+    _gen_comp() {
+        local name="$1"; shift
+        local tmp="${cdir}/.${name}.tmp.$$"
+        if "$@" > "$tmp" 2>/dev/null && [[ -s "$tmp" ]] && grep -qE '^#compdef|^compdef|^_' "$tmp"; then
+            mv -f "$tmp" "${cdir}/${name}"
+            echo "  [OK] ${name}"
+        else
+            rm -f "$tmp"
+        fi
+    }
+
+    echo "==> Refreshing Zsh completions in ${cdir} ..."
+    (( $+commands[zmx] ))      && _gen_comp _zmx      zmx completions zsh
+    (( $+commands[uv] ))       && _gen_comp _uv       uv generate-shell-completion zsh
+    (( $+commands[uvx] ))      && _gen_comp _uvx      uvx --generate-shell-completion zsh
+    (( $+commands[ruff] ))     && _gen_comp _ruff     ruff generate-shell-completion zsh
+    (( $+commands[atuin] ))    && _gen_comp _atuin    atuin gen-completions --shell zsh
+    (( $+commands[gh] ))       && _gen_comp _gh       gh completion -s zsh
+    (( $+commands[docker] ))   && _gen_comp _docker   docker completion zsh
+    (( $+commands[kubectl] ))  && _gen_comp _kubectl  kubectl completion zsh
+    (( $+commands[pixi] ))     && _gen_comp _pixi     pixi completion --shell zsh
+    (( $+commands[rustup] ))   && _gen_comp _rustup   rustup completions zsh
+    (( $+commands[rustup] ))   && _gen_comp _cargo    rustup completions zsh cargo
+    (( $+commands[just] ))     && _gen_comp _just     just --completions zsh
+    unfunction _gen_comp 2>/dev/null || true
+
+    if (( $+commands[carapace] )); then
+        carapace _carapace zsh > "${XDG_CACHE_HOME}/carapace-init.zsh" 2>/dev/null
+        echo "  [OK] carapace cache"
+    fi
+
+    rm -f "${XDG_CACHE_HOME}"/zcompdump-*
+    autoload -Uz compinit && compinit -d "${XDG_CACHE_HOME}/zcompdump-${ZSH_VERSION}"
+    [[ -r "${XDG_CACHE_HOME}/carapace-init.zsh" ]] && source "${XDG_CACHE_HOME}/carapace-init.zsh"
+    echo "==> Done."
+}
+
+# Fallback: auto-generate --flag completion from --help for any obscure CLI (`helpcomp <cmd>`)
+helpcomp() { compdef _gnu_generic "$@"; }
 
 # ---- Autopair, Autosuggestions, Fast Syntax Highlighting & Substring Search ----
 _source_first \
