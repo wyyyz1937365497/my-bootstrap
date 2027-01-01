@@ -234,4 +234,6 @@ _source_first \
     "$XDG_DATA_HOME/zsh/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh"
 
 # ---- Machine-specific overrides (never overwritten by bootstrap updates) ----
-[[ -r ~/.zshrc.local ]] && source ~/.zshrc.local
+if [[ -r ~/.zshrc.local ]]; then
+    source ~/.zshrc.local
+fi
