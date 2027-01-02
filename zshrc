@@ -65,7 +65,7 @@ fi
 unset _zcompdump
 
 zstyle ':completion:*' menu no
-zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|=*' 'l:|=* r:|=*'
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*:descriptions' format '[%d]'
 (( $+commands[dircolors] )) && eval "$(dircolors -b)"
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
@@ -79,6 +79,11 @@ if (( $+commands[carapace] )); then
     fi
     [[ -r "$_carapace_cache" ]] && source "$_carapace_cache"
     unset _carapace_cache
+fi
+# Keep native _kitty completion for kitty/kitten (carapace bridge breaks kitten __complete__)
+if (( $+commands[kitten] )) && [[ -r /usr/share/zsh/site-functions/_kitty ]]; then
+    autoload -Uz _kitty
+    compdef _kitty kitty kitten clone-in-kitty
 fi
 
 # ---- Helper to source plugin from Arch system paths first, then local fallback ----
